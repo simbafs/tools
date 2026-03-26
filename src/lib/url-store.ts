@@ -1,5 +1,7 @@
 // src/lib/url-store.ts
 
+import lz from 'lz-string';
+
 // Custom event name for state updates not triggered by popstate
 const EVENT_NAME = 'url-store-update'
 
@@ -8,12 +10,11 @@ export interface URLStoreOptions {
 }
 
 /**
- * Encodes data to a URL-safe Base64 string.
- * Handles UTF-8 characters properly.
+ * Encodes data to a URL-safe compressed string using LZ compression.
  */
 function encode<T>(data: T): string {
 	try {
-		return btoa(encodeURIComponent(JSON.stringify(data)))
+		return lz.compressToEncodedURIComponent(JSON.stringify(data))
 	} catch (e) {
 		console.error('Failed to encode data for URL:', e)
 		return ''
@@ -21,12 +22,13 @@ function encode<T>(data: T): string {
 }
 
 /**
- * Decodes data from a URL-safe Base64 string.
- * Handles UTF-8 characters properly.
+ * Decodes data from a URL-safe compressed string using LZ compression.
  */
 function decode<T>(str: string): T | null {
 	try {
-		return JSON.parse(decodeURIComponent(atob(str)))
+		const decompressed = lz.decompressFromEncodedURIComponent(str)
+		if (!decompressed) return null
+		return JSON.parse(decompressed) as T
 	} catch (e) {
 		console.error('Failed to decode data from URL:', e)
 		return null
